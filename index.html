@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gabot Gabot</title>
+<style>
+:root{--bg:#f7f3ee;--ink:#1d2b24;--pine:#1f5a43;--berry:#b3263e;--line:#d9d2c7;--card:#fff;--sel:#fbe9ec}
+@media (prefers-color-scheme:dark){:root{--bg:#14201b;--ink:#eef2ee;--pine:#5fc79a;--berry:#ff7a90;--line:#2f443a;--card:#1c2c25;--sel:#3a2229}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;padding:20px 16px 60px}
+main{max-width:560px;margin:0 auto}
+h1{font-size:2rem;margin:8px 0 4px}
+p.sub{margin:0 0 20px;opacity:.75}
+h2{font-size:1.1rem;margin:24px 0 10px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.grid button{font:inherit;padding:12px 8px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;cursor:pointer;text-align:center}
+.grid button.on{border-color:var(--berry);background:var(--sel);font-weight:700}
+.grid button:disabled{opacity:.3;cursor:not-allowed}
+.grid button:focus-visible,#go:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+#go{display:block;width:100%;margin-top:28px;padding:16px;font:inherit;font-size:1.1rem;font-weight:700;background:var(--pine);color:#fff;border:0;border-radius:12px;cursor:pointer}
+#go:disabled{opacity:.4;cursor:not-allowed}
+#msg{margin-top:14px;min-height:1.4em}
+.err{color:var(--berry)}
+.done{text-align:center;padding:40px 0}
+.done h1{color:var(--pine)}
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>Gabot Gabot</h1>
+  <p class="sub">Tap who you picked, then submit.</p>
+
+  <h2>Who did you pick?</h2>
+  <div class="grid" id="pick"></div>
+
+  <button id="go" disabled>Submit</button>
+  <div id="msg"></div>
+</main>
+
+<script>
+// ====== EDIT THESE TWO THINGS ======
+const NAMES = [
+  "Name 1","Name 2","Name 3","Name 4","Name 5","Name 6","Name 7","Name 8","Name 9","Name 10","Name 11",
+  "Name 12","Name 13","Name 14","Name 15","Name 16","Name 17","Name 18","Name 19","Name 20","Name 21","Name 22"
+];
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxTZK5C_S9lsbzDJQLw3vsq5WPJUHMzaeMkBU4jnysH9xDI7cx_SefuQLpinDve_FQ5/exec";
+// ===================================
+
+let pick = null;
+const $ = id => document.getElementById(id);
+
+function render(){
+  $("pick").innerHTML = "";
+  NAMES.forEach(n=>{
+    const b = document.createElement("button");
+    b.textContent = n;
+    if (n === pick) b.className = "on";
+    b.onclick = ()=>{ pick = n; render(); };
+    $("pick").appendChild(b);
+  });
+  $("go").disabled = !pick;
+}
+
+$("go").onclick = async ()=>{
+  const btn = $("go"), msg = $("msg");
+  btn.disabled = true; msg.className = ""; msg.textContent = "Sending…";
+  try{
+    await fetch(ENDPOINT, {
+      method:"POST", mode:"no-cors",
+      headers:{"Content-Type":"text/plain"},
+      body: JSON.stringify({picked: pick, time: new Date().toISOString()})
+    });
+    $("app").innerHTML = '<div class="done"><h1>Submitted ✓</h1><p>Thanks! You can close this page.</p></div>';
+  }catch(e){
+    msg.className = "err"; msg.textContent = "Couldn't send. Check your connection and try again.";
+    btn.disabled = false;
+  }
+};
+
+render();
+</script>
+</body>
+</html>
